@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Вход</title>
+
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/auth.css">
+
+  <!-- Vue 3 (CDN) -->
+  <script src="../vendor/vue.global.prod.js" defer></script>
+
+  <script src="../js/auth.js" defer></script>
+</head>
+
+<body>
+  <main id="app" v-cloak class="page">
+    <section class="card" aria-label="Форма входа">
+      <header class="card__header">
+        <h1 class="title">Вход</h1>
+        <p class="subtitle">Введите логин и пароль</p>
+      </header>
+
+      <form class="form" @submit.prevent="onSubmit" novalidate>
+        <label class="field">
+          <span class="field__label">Логин</span>
+          <input
+            class="input"
+            type="text"
+            name="username"
+            autocomplete="username"
+            inputmode="text"
+            v-model.trim="username"
+            :disabled="loading"
+            required
+            minlength="3"
+            placeholder="например: ivanov"
+          />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Пароль</span>
+          <div class="password">
+            <input
+              class="input"
+              :type="showPassword ? 'text' : 'password'"
+              name="password"
+              autocomplete="current-password"
+              v-model="password"
+              :disabled="loading"
+              required
+              minlength="6"
+              placeholder="••••••••"
+            />
+            <button
+              class="btn btn--ghost"
+              type="button"
+              @click="showPassword = !showPassword"
+              :disabled="loading"
+              aria-label="Показать/скрыть пароль"
+              title="Показать/скрыть пароль"
+            >
+              {{ showPassword ? 'Скрыть' : 'Показать' }}
+            </button>
+          </div>
+        </label>
+
+        <p v-if="error" class="alert" role="alert">{{ error }}</p>
+
+        <button class="btn btn--primary" type="submit" :disabled="loading">
+          <span v-if="loading">Входим…</span>
+          <span v-else>Войти</span>
+        </button>
+      </form>
+
+      <footer class="card__footer">
+        <small class="muted">
+          Нет аккаунта?
+          <a href="../auth/register.html">Зарегистрироваться</a>
+        </small>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

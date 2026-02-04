@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Личный кабинет</title>
+
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/cabinet.css">
+
+  <script src="../vendor/vue.global.prod.js" defer></script>
+  <script src="../js/cabinet.js" defer></script>
+</head>
+
+<body>
+  <div id="app" v-cloak class="layout">
+    <header class="topbar">
+      <button class="btn btn--ghost" type="button" @click="openJoin()">Присоединиться к квизу</button>
+
+      <div class="topbar__right">
+        <div class="user">
+          <span class="user__label">Вы:</span>
+          <span class="user__name">{{ me?.username || '...' }}</span>
+        </div>
+        <button class="btn btn--ghost" type="button" @click="logout()" :disabled="loadingLogout">
+          Выйти
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="panel">
+        <div class="panel__head">
+          <h1 class="title">Мои квизы</h1>
+
+          <input
+            class="input search"
+            type="search"
+            placeholder="Поиск по названию…"
+            v-model.trim="query"
+          />
+        </div>
+
+        <div v-if="loading" class="empty">
+          <p class="empty__title">Загрузка…</p>
+        </div>
+
+        <div v-else-if="error" class="alert">{{ error }}</div>
+
+        <div v-else class="list">
+          <div v-if="filteredQuizzes.length === 0" class="empty">
+            <p class="empty__title">Пока нет квизов</p>
+            <p class="muted">Нажмите “Создать новый”, чтобы добавить первый.</p>
+          </div>
+
+          <article
+            v-for="q in filteredQuizzes"
+            :key="q.id"
+            class="item"
+            :class="[
+              itemClass(q),
+              { 'quizItem--finished': q.status === 'finished' }
+            ]"
+          >
+            <div class="item__main">
+              <div class="item__title">{{ q.title }}</div>
+
+              <div class="item__meta">
+                <span class="author" :class="authorClass(q)">
+                  Автор: {{ q.owner_username || '—' }}
+                </span>
+
+                <span class="dot">•</span>
+                <span class="muted">Вопросов: {{ q.questions_count ?? '—' }}</span>
+
+                <span class="dot">•</span>
+                <span class="muted">Создан: {{ formatDate(q.created_at) }}</span>
+              </div>
+            </div>
+
+            <div class="item__actions">
+              <button class="btn btn--ghost" type="button" @click="openQuiz(q)" :hidden="!q.can_edit || (q.status !== 'ready' && q.status !== 'lobby')">
+                Открыть
+              </button>
+
+              <button
+                v-if="!isMyQuiz(q)"
+                class="btn btn--primary"
+                type="button"
+                @click="goLobby(q)"
+                :hidden="q.status === 'finished'"
+              >
+                Перейти
+              </button>
+
+              <template v-else>
+                <button
+                  v-if="q.status === 'lobby' || q.status === 'running'"
+                  class="btn btn--primary"
+                  type="button"
+                  @click="goLobby(q)"
+                >
+                  Перейти
+                </button>
+
+                <button
+                  v-else
+                  class="btn btn--primary"
+                  type="button"
+                  @click="startQuiz(q)"
+                  :disabled="!q.can_start"
+                  :hidden="q.status === 'finished'"
+                >
+                  Запустить
+                </button>
+              </template>
+
+              <button class="btn btn--ghost" type="button" @click="viewResults(q)" v-if="q.can_view_results">
+                Результаты
+              </button>
+            </div>
+          </article>
+
+          <div class="footerRow">
+            <button class="btn btn--primary" type="button" @click="createNew()">+ Создать новый</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Join modal -->
+    <div v-if="joinModal" class="modal" @click.self="closeJoin()">
+      <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Присоединиться к квизу">
+        <div class="modal__head">
+          <h2 class="modal__title">Присоединиться к квизу</h2>
+          <button class="btn btn--ghost" type="button" @click="closeJoin()">✕</button>
+        </div>
+
+        <label class="field">
+          <span class="field__label">Код комнаты</span>
+          <input class="input" v-model.trim="roomCode" placeholder="Например: 8F2K" />
+        </label>
+
+        <p v-if="joinError" class="alert">{{ joinError }}</p>
+
+        <div class="modal__actions">
+          <button class="btn btn--ghost" type="button" @click="closeJoin()">Отмена</button>
+          <button class="btn btn--primary" type="button" @click="submitJoin()">Войти</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

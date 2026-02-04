@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ожидание участников</title>
+
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/host.css">
+
+  <script src="../vendor/vue.global.prod.js" defer></script>
+  <script src="../js/host_wait.js" defer></script>
+</head>
+
+<body>
+  <div id="app" v-cloak class="layout">
+    <header class="topbar">
+      <a class="btn btn--ghost" href="../cabinet/index.html">← В кабинет</a>
+
+      <div class="topbar__right">
+        <div class="user">
+          <span class="user__label">Вы:</span>
+          <span class="user__name">{{ me?.username || '...' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="card">
+        <div class="head">
+          <div>
+            <h1 class="title">Ожидание участников</h1>
+            <p class="subtitle">Код комнаты: <span class="code">{{ code }}</span></p>
+          </div>
+
+          <button
+            v-if="isHost"
+            class="btn btn--primary"
+            type="button"
+            @click="begin()"
+            :disabled="starting || status !== 'lobby'"
+          >
+            <span v-if="starting">Запускаем…</span>
+            <span v-else>Запустить квиз</span>
+          </button>
+        </div>
+
+        <div class="metaRow">
+          <span class="pill" :class="statusClass">{{ statusLabel }}</span>
+          <span class="muted">Участников: {{ participants.length }}</span>
+        </div>
+
+        <!-- 🟡 ОРГАНИЗАТОР -->
+        <div class="block">
+          <div class="block__title">Организатор</div>
+          <div class="hostCard">
+            👑 {{ hostUsername }}
+          </div>
+        </div>
+
+        <!-- 👥 УЧАСТНИКИ -->
+        <div class="block">
+          <div class="block__title">Участники</div>
+
+          <div v-if="participants.length === 0" class="empty">
+            Пока никто не подключился. Дайте участникам код комнаты.
+          </div>
+
+          <div v-else class="people">
+            <div class="person" v-for="p in participants" :key="p">
+              {{ p }}
+            </div>
+          </div>
+        </div>
+
+        <p v-if="error" class="alert">{{ error }}</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

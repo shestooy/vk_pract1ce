@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Создание квиза</title>
+
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/quiz.css">
+
+  <script src="../vendor/vue.global.prod.js" defer></script>
+  <script src="../js/quiz_create.js" defer></script>
+</head>
+
+<body>
+  <div id="app" v-cloak class="layout">
+    <header class="topbar">
+      <a class="btn btn--ghost" href="../cabinet/index.html">← В кабинет</a>
+
+      <div class="topbar__right">
+        <div class="user">
+          <span class="user__label">Вы:</span>
+          <span class="user__name">{{ me?.username || '...' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="grid">
+        <!-- Настройки -->
+        <div class="card">
+          <div class="card__head">
+            <h1 class="title">Создание квиза</h1>
+            <p class="subtitle">Заполните настройки и добавьте вопросы</p>
+          </div>
+
+          <div class="form">
+            <label class="field">
+              <span class="field__label">Название квиза</span>
+              <input class="input" v-model.trim="quiz.title" placeholder="Например: Кино 2000-х" minlength="3" />
+            </label>
+
+            <div class="two">
+              <label class="field">
+                <span class="field__label">Время на вопрос (сек)</span>
+                <input class="input" type="number" min="5" max="300" step="5" v-model.number="quiz.time_per_question" />
+              </label>
+
+              <label class="field">
+                <span class="field__label">Правило начисления баллов</span>
+                <select class="input" v-model="quiz.scoring_rule">
+                  <option value="fixed">Фиксировано за правильный ответ</option>
+                  <option value="time">Больше баллов за скорость</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field">
+              <span class="field__label">Категории</span>
+
+              <div class="categoryRow">
+                <input
+                  class="input"
+                  v-model.trim="categoryDraft"
+                  @keydown.enter.prevent="addCategory()"
+                  placeholder="Введите категорию и нажмите Enter"
+                />
+                <button class="btn btn--ghost" type="button" @click="addCategory()">Добавить</button>
+              </div>
+
+              <div class="chips" v-if="quiz.categories.length">
+                <button
+                  class="chip"
+                  v-for="(c, idx) in quiz.categories"
+                  :key="c + idx"
+                  type="button"
+                  @click="removeCategory(idx)"
+                  :title="'Удалить: ' + c"
+                >
+                  {{ c }} <span class="chip__x">×</span>
+                </button>
+              </div>
+
+              <p class="muted" v-else>Категории пока не добавлены.</p>
+            </div>
+
+            <p v-if="error" class="alert">{{ error }}</p>
+            <p v-if="success" class="success">{{ success }}</p>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn--ghost" type="button" @click="save(false)" :disabled="saving">
+              <span v-if="saving && saveMode==='save'">Сохраняем…</span>
+              <span v-else>Сохранить</span>
+            </button>
+            <button
+              class="btn btn--primary"
+              type="button"
+              @click="save(true)"
+              :disabled="saving">
+
+              <span v-if="saving && saveMode === 'launch'">Сохраняем…</span>
+              <span v-else>Сохранить и запустить</span>
+            </button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card__head card__head--row">
+            <div>
+              <h2 class="title2">Вопросы</h2>
+              <p class="subtitle">Текстовые или с изображением</p>
+            </div>
+            <button class="btn btn--primary" type="button" @click="openQuestionModal()">
+              + Добавить вопрос
+            </button>
+          </div>
+
+          <div class="qList">
+            <div v-if="quiz.questions.length === 0" class="empty">
+              <p class="empty__title">Пока нет вопросов</p>
+              <p class="muted">Нажмите “Добавить вопрос”.</p>
+            </div>
+
+            <article v-for="(q, idx) in quiz.questions" :key="q.local_id" class="qCard">
+              <div class="qCard__main">
+                <div class="qMeta">
+                  <span class="badge">{{ idx + 1 }}</span>
+                  <span class="muted">
+                    {{ q.kind === 'text' ? 'Текст' : 'Изображение' }}
+                    <span class="dot">•</span>
+                    {{ q.selection === 'single' ? 'Один ответ' : 'Несколько ответов' }}
+                  </span>
+                </div>
+
+                <h3 class="qTitle">{{ q.prompt || 'Без текста вопроса' }}</h3>
+
+                <div v-if="q.kind === 'image' && q.image_data_url" class="thumb">
+                  <img :src="q.image_data_url" alt="Изображение вопроса" />
+                </div>
+
+                <ul class="optList">
+                  <li v-for="(o, oi) in q.options" :key="oi" class="opt">
+                    <span class="opt__mark" :class="{ 'opt__mark--ok': o.is_correct }"></span>
+                    <span class="opt__text">{{ o.text || '—' }}</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div class="qCard__actions">
+                <button class="btn btn--ghost" type="button" @click="editQuestion(idx)">Редактировать</button>
+                <button class="btn btn--ghost" type="button" @click="duplicateQuestion(idx)">Дублировать</button>
+                <button class="btn btn--danger" type="button" @click="deleteQuestion(idx)">Удалить</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div v-if="questionModal" class="modal" @click.self="closeQuestionModal()">
+      <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Редактор вопроса">
+        <div class="modal__head">
+          <h2 class="modal__title">{{ editingIndex === null ? 'Добавить вопрос' : 'Редактировать вопрос' }}</h2>
+          <button class="btn btn--ghost" type="button" @click="closeQuestionModal()">✕</button>
+        </div>
+
+        <div class="form">
+          <div class="two">
+            <label class="field">
+              <span class="field__label">Тип вопроса</span>
+              <select class="input" v-model="draft.kind" @change="onKindChange()">
+                <option value="text">Текстовый</option>
+                <option value="image">С изображением</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Выбор ответа</span>
+              <select class="input" v-model="draft.selection" @change="normalizeCorrectFlags()">
+                <option value="single">Один вариант</option>
+                <option value="multi">Несколько вариантов</option>
+              </select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span class="field__label">Текст вопроса</span>
+            <textarea class="input textarea" v-model.trim="draft.prompt" rows="3" placeholder="Напишите вопрос"></textarea>
+          </label>
+
+          <div v-if="draft.kind === 'image'" class="field">
+            <span class="field__label">Изображение</span>
+            <input class="input" type="file" accept="image/*" @change="onImagePicked" />
+            <div v-if="draft.image_data_url" class="preview">
+              <img :src="draft.image_data_url" alt="Превью" />
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="rowBetween">
+              <span class="field__label">Варианты ответа</span>
+              <button class="btn btn--ghost" type="button" @click="addOption()">+ Вариант</button>
+            </div>
+
+            <div class="optsEditor">
+              <div class="optRow" v-for="(o, oi) in draft.options" :key="oi">
+                <button
+                  class="mark"
+                  type="button"
+                  :class="{ markOk: o.is_correct }"
+                  @click="toggleCorrect(oi)"
+                  :title="draft.selection === 'single' ? 'Сделать правильным' : 'Переключить правильность'"
+                ></button>
+
+                <input
+                  class="input"
+                  v-model.trim="o.text"
+                  :placeholder="'Вариант ' + (oi + 1)"
+                />
+
+                <button class="btn btn--danger" type="button" @click="removeOption(oi)" :disabled="draft.options.length <= 2">
+                  Удалить
+                </button>
+              </div>
+            </div>
+
+            <p class="muted">
+              {{ draft.selection === 'single'
+                ? 'Отметьте один правильный вариант.'
+                : 'Можно отметить несколько правильных вариантов.' }}
+            </p>
+          </div>
+
+          <p v-if="draftError" class="alert">{{ draftError }}</p>
+        </div>
+
+        <div class="modal__actions">
+          <button class="btn btn--ghost" type="button" @click="closeQuestionModal()">Отмена</button>
+          <button class="btn btn--primary" type="button" @click="applyQuestion()">
+            {{ editingIndex === null ? 'Добавить' : 'Сохранить' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Квиз — игра</title>
+
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/quiz_run.css">
+
+  <script src="../vendor/vue.global.prod.js" defer></script>
+  <script src="../js/play_run.js" defer></script>
+</head>
+
+<body>
+  <div id="app" v-cloak class="layout">
+    <header class="topbar">
+      <a class="btn btn--ghost" href="../cabinet/index.html">← В кабинет</a>
+
+      <div class="topbar__right">
+        <div class="user">
+          <span class="user__label">Вы:</span>
+          <span class="user__name">{{ me?.username || '...' }}</span>
+        </div>
+      </div>
+    </header>
+    <div class="centerTimer" v-if="phase !== 'finished'">
+      <div class="centerTimer__pill">
+        <span class="centerTimer__q">Вопрос {{ currentIndex + 1 }} / {{ total }}</span>
+        <span class="centerTimer__sec">{{ secondsLeft }}</span>
+      </div>
+
+      <div class="progressBar" aria-label="timer">
+        <div class="progressBar__fill" :style="{ width: progressPct + '%' }"></div>
+      </div>
+    </div>
+
+    <main class="content">
+      <section class="card">
+        <div class="head">
+          <div>
+            <h1 class="title">{{ title || 'Квиз' }}</h1>
+            <p class="subtitle">Код комнаты: <span class="code">{{ code }}</span></p>
+          </div>
+        </div>
+        <div v-if="phase === 'question' || phase === 'reveal'" class="qWrap">
+          <div class="qHeader">
+            <div class="qPrompt" v-if="question?.prompt">{{ question.prompt }}</div>
+            <div class="qMeta">
+              <span class="badge">{{ question?.selection === 'multi' ? 'Несколько вариантов' : 'Один вариант' }}</span>
+              <span class="badge">{{ scoringRule === 'time' ? 'Скорость важна' : 'Фиксировано' }}</span>
+            </div>
+          </div>
+
+          <div v-if="question?.kind === 'image' && question?.image_data_url" class="qImage">
+            <img :src="question.image_data_url" alt="question image" />
+          </div>
+
+          <div class="options">
+            <button
+              v-for="(opt, idx) in question?.options || []"
+              :key="idx"
+              class="opt opt--btn"
+              :class="playerOptClass(idx)"
+              type="button"
+              :disabled="phase !== 'question' || submitted"
+              @click="toggle(idx)"
+            >
+              <span class="opt__marker">{{ idx + 1 }}</span>
+              <span class="opt__text">{{ opt.text }}</span>
+            </button>
+          </div>
+
+          <div class="actionsRow">
+            <button
+              class="btn btn--primary"
+              type="button"
+              @click="submit()"
+              :disabled="phase !== 'question' || submitted || selected.length === 0"
+            >
+              Ответить
+            </button>
+            <span class="muted" v-if="submitted">Ответ отправлен.</span>
+          </div>
+
+          <div v-if="phase === 'reveal'" class="hintReveal">
+            Правильный ответ подсвечен зелёным.
+          </div>
+        </div>
+        <div v-else-if="phase === 'leaderboard' || phase === 'finished'" class="lbWrap">
+          <h2 class="lbTitle">{{ phase === 'finished' ? 'Итоги' : 'Лидеры' }}</h2>
+
+          <table v-if="leaderboard.length" class="lbTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Игрок</th>
+                <th>Очки</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, i) in leaderboard" :key="row.username" :class="{ meRow: row.username === me?.username }">
+                <td>{{ i + 1 }}</td>
+                <td>{{ row.username }}</td>
+                <td class="lbScore">{{ row.score }}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div v-else class="empty">Пока нет результатов.</div>
+        </div>
+
+        <p v-if="error" class="alert">{{ error }}</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,115 @@
+.layout { min-height: 100vh; background: #f6f8fc; }
+
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 18px;
+  background:#fff;
+  border-bottom:1px solid #e7ecf7;
+}
+.topbar__right{ display:flex; gap:12px; align-items:center; }
+
+.btn{
+  border:1px solid transparent;
+  border-radius:12px;
+  padding:10px 14px;
+  font-size:14px;
+  font-weight:700;
+  cursor:pointer;
+  background:#fff;
+  transition: transform .06s ease, box-shadow .12s ease, filter .12s ease;
+  user-select:none;
+}
+.btn:active{ transform: translateY(1px); }
+.btn:disabled{ opacity:.7; cursor:not-allowed; }
+
+.btn--ghost{
+  background:#fff;
+  border-color:#dbe1ff;
+  color:#0f172a;
+  box-shadow:0 10px 26px rgba(47,60,255,0.10), 0 8px 20px rgba(0,0,0,0.06);
+}
+.btn--ghost:hover{ filter:brightness(.99); }
+
+.btn--cabinet{ padding:10px 14px; font-weight:800; }
+
+.user{
+  display:flex;
+  gap:8px;
+  align-items:baseline;
+  padding:8px 10px;
+  border:1px solid #dbe1ff;
+  border-radius:12px;
+  background:#fff;
+  box-shadow:0 10px 30px rgba(15,23,42,.06);
+}
+.user__label{ color:#6b7280; font-size:12px; }
+.user__name{
+  font-weight:800;
+  padding:2px 8px;
+  border-radius:999px;
+  border:1px solid #dbe1ff;
+  background:#f3f6ff;
+}
+
+.content{ padding: 26px 18px; display:flex; justify-content:center; }
+
+.card{
+  width: min(900px, 100%);
+  background:#fff;
+  border:1px solid #e7ecf7;
+  border-radius:16px;
+  padding:22px;
+  box-shadow: 0 10px 30px rgba(15,23,42,.06);
+}
+
+.title { font-size: 26px; font-weight: 800; margin: 0 0 6px 0; }
+.subtitle { margin:0 0 14px 0; color:#6b7280; }
+
+.lbTable{
+  width:100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow:hidden;
+  border-radius:14px;
+  border:1px solid #e7ecf7;
+}
+
+.lbTable th, .lbTable td{
+  padding: 12px 12px;
+  border-bottom:1px solid #eef2ff;
+}
+
+.lbTable th{
+  text-align:left;
+  color:#6b7280;
+  font-weight:800;
+  font-size:12px;
+  background:#f8fafc;
+  border-bottom:1px solid #e7ecf7;
+}
+
+.lbTable tr:last-child td{ border-bottom:0; }
+
+.lbScore{ font-weight:900; }
+
+.meRow{ background:#eef2ff; }
+
+.empty{
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border:1px dashed #dbe4ff;
+  background:#f7f9ff;
+  color:#6b7280;
+}
+
+.alert{
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background:#fff1f1;
+  border:1px solid #ffb4b4;
+  color:#991b1b;
+}

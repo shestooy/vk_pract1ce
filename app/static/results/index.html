@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Результаты квиза</title>
+
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/results.css">
+
+  <script src="../vendor/vue.global.prod.js" defer></script>
+  <script src="../js/results.js" defer></script>
+</head>
+
+<body>
+  <div id="app" v-cloak class="layout">
+    <header class="topbar">
+      <a class="btn btn--ghost btn--cabinet" href="../cabinet/index.html">← В кабинет</a>
+      <div class="topbar__right">
+        <div class="user">
+          <span class="user__label">Вы:</span>
+          <span class="user__name">{{ me?.username || '...' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="card">
+        <h1 class="title">Результаты</h1>
+        <p class="subtitle">Квиз #{{ quizId }}</p>
+
+        <div v-if="loading" class="empty">Загрузка…</div>
+        <p v-if="error" class="alert">{{ error }}</p>
+
+        <table v-if="rows.length" class="lbTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Игрок</th>
+              <th>Очки</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(r, i) in rows" :key="r.username" :class="{ meRow: r.username === me?.username }">
+              <td>{{ i + 1 }}</td>
+              <td>{{ r.username }}</td>
+              <td class="lbScore">{{ r.score }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div v-else-if="!loading" class="empty">
+          Нет данных результатов.
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
